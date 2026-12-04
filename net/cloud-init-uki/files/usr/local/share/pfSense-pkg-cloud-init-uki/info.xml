@@ -1,0 +1,16 @@
+<?xml version="1.0"?>
+<pfsensepkgs>
+	<package>
+		<name>cloud-init-uki</name>
+		<website>https://github.com/uki-code/cloud-init</website>
+		<descr><![CDATA[
+			UKI's cloud-init fork for pfSense. Renders instance metadata
+			(network interfaces, users, hostname) from a NoCloud seed into
+			config.xml at first boot, before pfSense reads it. No GUI
+			component: registration only.
+			]]>
+		</descr>
+		<version>%%PKGVERSION%%</version>
+		<configurationfile>cloud-init-uki.xml</configurationfile>
+	</package>
+</pfsensepkgs>

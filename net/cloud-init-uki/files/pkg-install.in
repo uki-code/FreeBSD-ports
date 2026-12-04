@@ -1,0 +1,30 @@
+#!/bin/sh
+#
+# Wire cloud-init's stages into pfSense's boot (see pkg-message):
+#   init-local  /etc/rc.custom_boot_early (before rc.bootup reads config.xml)
+#   init        a system/shellcmd entry (added by cloud-init-uki.inc)
+#   config+final %%PREFIX%%/etc/rc.d/cloudinit.sh (run by rc.start_packages)
+
+if [ "${2}" != "POST-INSTALL" ]; then
+	exit 0
+fi
+
+# Register the package with pfSense, which runs the .inc install hook.
+${PKG_ROOTDIR}/usr/local/bin/php -f ${PKG_ROOTDIR}/etc/rc.packages %%PORTNAME%% ${2}
+
+# pfSense-rc runs /etc/rc.custom_boot_early, if present, before rc.bootup.
+# It's a shared, optional hook: only add or replace our marked block.
+F="${PKG_ROOTDIR}/etc/rc.custom_boot_early"
+if [ -f "${F}" ]; then
+	sed -i '' '/^# BEGIN cloud-init-uki$/,/^# END cloud-init-uki$/d' "${F}"
+else
+	printf '#!/bin/sh\n' > "${F}"
+fi
+cat >> "${F}" <<'EOF'
+# BEGIN cloud-init-uki
+# Managed by the cloud-init-uki package: cloud-init's local stage renders
+# network config into config.xml before pfSense reads it.
+[ -x %%PREFIX%%/etc/rc.d/cloudinitlocal ] && %%PREFIX%%/etc/rc.d/cloudinitlocal onestart
+# END cloud-init-uki
+EOF
+chmod 755 "${F}"

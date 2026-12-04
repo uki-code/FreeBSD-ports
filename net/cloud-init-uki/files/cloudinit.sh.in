@@ -1,0 +1,24 @@
+#!/bin/sh
+#
+# cloud-init's config and final stages on pfSense.
+#
+# pfSense-rc doesn't run rc.d scripts through rcorder. Instead,
+# rc.start_packages runs every %%PREFIX%%/etc/rc.d/*.sh with "start" late in
+# boot, in the background and in parallel, and again whenever packages are
+# restarted. So this runs both stages in order, at most once per boot.
+
+case "$1" in
+start)
+	boot=$(/sbin/sysctl -n kern.boottime | sed -E 's/^.*sec = ([0-9]+).*$/\1/')
+	# mkdir is atomic: only the first start of this boot gets past here.
+	mkdir "/var/run/cloud-init-uki.late.${boot}" 2>/dev/null || exit 0
+	%%PREFIX%%/etc/rc.d/cloudconfig onestart
+	%%PREFIX%%/etc/rc.d/cloudfinal onestart
+	;;
+stop|status)
+	;;
+*)
+	echo "usage: $0 start|stop" >&2
+	exit 1
+	;;
+esac

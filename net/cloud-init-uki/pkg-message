@@ -1,13 +1,24 @@
 [
 { type: install
   message: <<EOM
-To enable cloud-init at boot, add the following to /etc/rc.conf:
+cloud-init-uki wires cloud-init into pfSense's boot. pfSense never reads
+cloudinit_enable from /etc/rc.conf, so the package uses pfSense's own hooks:
 
-    cloudinit_enable="YES"
+  init-local     /etc/rc.custom_boot_early (a marked block). Runs before
+                 rc.bootup reads config.xml, so the rendered network config
+                 is what pfSense boots with.
+  init           a System > Advanced shellcmd entry (system/shellcmd). Runs
+                 after interfaces, routes, DNS and accounts are up.
+  config, final  %%PREFIX%%/etc/rc.d/cloudinit.sh, which rc.start_packages
+                 runs late in boot. It runs both stages in order, once per
+                 boot.
 
-The default config is installed as %%PREFIX%%/etc/cloud/cloud.cfg.sample --
-copy or symlink it to cloud.cfg (without .sample) to activate it, or provide
-your own. See %%PREFIX%%/etc/cloud/cloud.cfg.d/ for drop-in overrides.
+Uninstalling the package removes the block, the shellcmd entry and the
+script. To disable cloud-init without uninstalling, create
+%%PREFIX%%/etc/cloud/cloud-init.disabled.
+
+The default config is installed as %%PREFIX%%/etc/cloud/cloud.cfg (from
+cloud.cfg.sample). Drop-in overrides go in %%PREFIX%%/etc/cloud/cloud.cfg.d/.
 EOM
 }
 ]

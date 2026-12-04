@@ -1,0 +1,16 @@
+#!/bin/sh
+#
+# Unwire cloud-init from pfSense's boot (see pkg-install).
+
+/usr/local/bin/php -f /etc/rc.packages %%PORTNAME%% ${2}
+
+if [ "${2}" = "DEINSTALL" ]; then
+	F=/etc/rc.custom_boot_early
+	if [ -f "${F}" ]; then
+		sed -i '' '/^# BEGIN cloud-init-uki$/,/^# END cloud-init-uki$/d' "${F}"
+		# Remove the file if nothing but the shebang and blank lines is left.
+		if ! grep -v '^#!/bin/sh$' "${F}" | grep -q '[^[:space:]]'; then
+			rm -f "${F}"
+		fi
+	fi
+fi

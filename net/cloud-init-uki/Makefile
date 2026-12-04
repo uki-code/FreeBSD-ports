@@ -6,7 +6,7 @@
 # though both repos happen to be the same checkout during development.
 #
 # Adapted from that real port's own Makefile (fetched in full while planning
-# this) rather than invented from scratch -- see build-port/files/ for the
+# this) rather than invented from scratch -- see files/ for the
 # patches carried over near-verbatim from it.
 
 PORTNAME=	cloud-init-uki
@@ -25,21 +25,20 @@ LICENSE_COMB=	dual
 LICENSE_FILE_APACHE20=	${WRKSRC}/LICENSE-Apache2.0
 LICENSE_FILE_GPLv3=	${WRKSRC}/LICENSE-GPLv3
 
-# Base list carried over from the real net/cloud-init port, plus lxml and
-# bcrypt for the pfSense feature (cloudinit/distros/pfsense.py,
-# cloudinit/distros/pfsense_utils.py) -- keep in sync with requirements.txt.
+# Base list carried over from the real net/cloud-init port (minus netifaces,
+# which upstream cloud-init no longer uses), plus lxml for editing pfSense's
+# config.xml (cloudinit/distros/pfsense_config.py). Passwords are hashed by
+# pfSense's own PHP, so no bcrypt. sudo backs the "sudo:" user-data key.
 RUN_DEPENDS=	${PYTHON_PKGNAMEPREFIX}configobj>0:devel/py-configobj@${PY_FLAVOR} \
 		${PYTHON_PKGNAMEPREFIX}Jinja2>0:devel/py-Jinja2@${PY_FLAVOR} \
 		${PYTHON_PKGNAMEPREFIX}jsonpatch>0:devel/py-jsonpatch@${PY_FLAVOR} \
 		${PYTHON_PKGNAMEPREFIX}jsonpointer>0:devel/py-jsonpointer@${PY_FLAVOR} \
 		${PYTHON_PKGNAMEPREFIX}jsonschema>0:devel/py-jsonschema@${PY_FLAVOR} \
-		${PYTHON_PKGNAMEPREFIX}netifaces>0:net/py-netifaces@${PY_FLAVOR} \
 		${PYTHON_PKGNAMEPREFIX}oauthlib>0:security/py-oauthlib@${PY_FLAVOR} \
 		${PYTHON_PKGNAMEPREFIX}pyserial>0:comms/py-pyserial@${PY_FLAVOR} \
 		${PYTHON_PKGNAMEPREFIX}requests>0:www/py-requests@${PY_FLAVOR} \
 		${PYTHON_PKGNAMEPREFIX}yaml>0:devel/py-yaml@${PY_FLAVOR} \
 		${PYTHON_PKGNAMEPREFIX}lxml>0:devel/py-lxml@${PY_FLAVOR} \
-		${PYTHON_PKGNAMEPREFIX}bcrypt>0:security/py-bcrypt@${PY_FLAVOR} \
 		sudo>0:security/sudo
 
 USES=		python shebangfix
@@ -51,7 +50,7 @@ GH_PROJECT=	cloud-init
 # PKGVERSION comparison -- see the plan this was built from). Override for
 # local/CI testing against a candidate tag without editing this file:
 #   make GH_TAGNAME=24.4.1+uki2 ...
-GH_TAGNAME?=	24.4.1+uki1
+GH_TAGNAME?=	24.4.1+uki1-wip.1
 USE_PYTHON=	autoplist distutils
 # --distro=pfsense pins cloud.cfg.tmpl's rendering to the pfsense variant
 # (distro/default_user/network.renderers/disable_root) at install time --
@@ -63,6 +62,17 @@ PYDISTUTILS_INSTALLARGS+=	"--init-system=sysvinit_freebsd" "--distro=pfsense"
 
 SHEBANG_FILES=	tools/hook-hotplug tools/read-dependencies tools/read-version \
 		tools/validate-yaml.py
+
+# pfSense-rc never consults rc.conf (cloudinit_enable) for these rc.d
+# scripts, so the package wires each cloud-init stage into pfSense's own boot
+# hooks (see pkg-message):
+#   init-local    /etc/rc.custom_boot_early (pkg-install), before rc.bootup
+#                 reads config.xml
+#   init          a system/shellcmd entry (files/usr/local/pkg/cloud-init-uki.inc)
+#   config, final rc.d/cloudinit.sh, run late by rc.start_packages
+# pkg-install/pkg-deinstall follow net-mgmt/pfSense-pkg-bandwidthd.
+SUB_FILES=	pkg-install pkg-deinstall cloudinit.sh
+SUB_LIST=	PORTNAME=${PORTNAME}
 
 # Conflicts
 CONFLICTS_INSTALL=	cloud-init-devel cloud-init
@@ -82,6 +92,15 @@ NO_ARCH=	yes
 MAN1FILES=	cloud-id.1 cloud-init-per.1 cloud-init.1
 
 PLIST_FILES+=	${MAN1FILES:S|^|share/man/man1/|:S|.1$|.1.gz|}
+
+# pfSense package registration (shellcmd install/deinstall hook) and the
+# late-stage script; see the SUB_FILES comment above. No GUI page:
+# deliberately no <menu>/<tabs> in pkg/cloud-init-uki.xml.
+PLIST_FILES+=	share/pfSense-pkg-cloud-init-uki/info.xml \
+		pkg/cloud-init-uki.xml \
+		pkg/cloud-init-uki.inc \
+		etc/rc.d/cloudinit.sh
+PLIST_DIRS+=	share/pfSense-pkg-cloud-init-uki
 
 .include <bsd.port.options.mk>
 
@@ -114,5 +133,16 @@ post-install:
 .for man in ${MAN1FILES}
 		${INSTALL_MAN} ${WRKSRC}/doc/man/${man} ${STAGEDIR}${PREFIX}/share/man/man1
 .endfor
+	${MKDIR} ${STAGEDIR}${PREFIX}/share/pfSense-pkg-cloud-init-uki
+	${INSTALL_DATA} ${FILESDIR}${PREFIX}/share/pfSense-pkg-cloud-init-uki/info.xml \
+		${STAGEDIR}${PREFIX}/share/pfSense-pkg-cloud-init-uki
+	${REINPLACE_CMD} -e 's|%%PKGVERSION%%|${PKGVERSION}|' \
+		${STAGEDIR}${PREFIX}/share/pfSense-pkg-cloud-init-uki/info.xml
+	${MKDIR} ${STAGEDIR}${PREFIX}/pkg
+	${INSTALL_DATA} ${FILESDIR}${PREFIX}/pkg/cloud-init-uki.xml \
+		${STAGEDIR}${PREFIX}/pkg
+	${INSTALL_DATA} ${FILESDIR}${PREFIX}/pkg/cloud-init-uki.inc \
+		${STAGEDIR}${PREFIX}/pkg
+	${INSTALL_SCRIPT} ${WRKDIR}/cloudinit.sh ${STAGEDIR}${PREFIX}/etc/rc.d/cloudinit.sh
 
 .include <bsd.port.post.mk>
