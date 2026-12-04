@@ -50,7 +50,7 @@ GH_PROJECT=	cloud-init
 # PKGVERSION comparison -- see the plan this was built from). Override for
 # local/CI testing against a candidate tag without editing this file:
 #   make GH_TAGNAME=24.4.1+uki2 ...
-GH_TAGNAME?=	24.4.1+uki1-wip.1
+GH_TAGNAME?=	24.4.1+uki1-wip.2
 USE_PYTHON=	autoplist distutils
 # --distro=pfsense pins cloud.cfg.tmpl's rendering to the pfsense variant
 # (distro/default_user/network.renderers/disable_root) at install time --
@@ -71,7 +71,7 @@ SHEBANG_FILES=	tools/hook-hotplug tools/read-dependencies tools/read-version \
 #   init          a system/shellcmd entry (files/usr/local/pkg/cloud-init-uki.inc)
 #   config, final rc.d/cloudinit.sh, run late by rc.start_packages
 # pkg-install/pkg-deinstall follow net-mgmt/pfSense-pkg-bandwidthd.
-SUB_FILES=	pkg-install pkg-deinstall cloudinit.sh
+SUB_FILES=	pkg-install pkg-deinstall cloudinit.sh pkg-message
 SUB_LIST=	PORTNAME=${PORTNAME}
 
 # Conflicts
