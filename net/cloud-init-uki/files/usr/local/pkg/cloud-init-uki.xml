@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<packagegui>
+	<copyright>
+	<![CDATA[
+	/*
+	 * cloud-init-uki.xml
+	 *
+	 * Registration-only pfSense package definition for net/cloud-init-uki.
+	 * No GUI page: it exists so install/deinstall can add and remove the
+	 * shellcmd that runs cloud-init's init stage (cloud-init-uki.inc).
+	 */
+	]]>
+	</copyright>
+	<name>cloud-init-uki</name>
+	<include_file>/usr/local/pkg/cloud-init-uki.inc</include_file>
+	<custom_php_install_command>
+		cloud_init_uki_install();
+	</custom_php_install_command>
+	<custom_php_deinstall_command>
+		cloud_init_uki_deinstall();
+	</custom_php_deinstall_command>
+</packagegui>
