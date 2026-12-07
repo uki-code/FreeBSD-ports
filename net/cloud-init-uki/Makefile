@@ -50,7 +50,7 @@ GH_PROJECT=	cloud-init
 # PKGVERSION comparison -- see the plan this was built from). Override for
 # local/CI testing against a candidate tag without editing this file:
 #   make GH_TAGNAME=24.4.1+uki2 ...
-GH_TAGNAME?=	24.4.1+uki1-wip.4
+GH_TAGNAME?=	24.4.1+uki1
 USE_PYTHON=	autoplist distutils
 # --distro=pfsense pins cloud.cfg.tmpl's rendering to the pfsense variant
 # (distro/default_user/network.renderers/disable_root) at install time --
