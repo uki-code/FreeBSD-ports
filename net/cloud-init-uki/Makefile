@@ -10,8 +10,18 @@
 # patches carried over near-verbatim from it.
 
 PORTNAME=	cloud-init-uki
-DISTVERSION=	24.4.1
-PORTREVISION=	1
+# Version. A fork release is the git tag <upstream>+uki<N> in uki-code/cloud-init;
+# its package version is <upstream>.<N> (pkg versions can't carry "+"), e.g.
+# 24.4.1+uki1 -> 24.4.1.1. The tag (GH_TAGNAME below) is derived from these,
+# so the two can't drift: poudriere, its package-repository fetch and pkg
+# upgrade all see a new release only through a new version.
+#   New fork release:      bump UKI_RELEASE (and reset PORTREVISION to 0).
+#   Rebase onto upstream:  set UPSTREAM_VERSION, UKI_RELEASE=1.
+#   Port-only change (hooks, plist, Makefile): bump PORTREVISION.
+UPSTREAM_VERSION=	24.4.1
+UKI_RELEASE=	1
+DISTVERSION=	${UPSTREAM_VERSION}.${UKI_RELEASE}
+PORTREVISION=	0
 CATEGORIES=	net python
 PKGNAMEPREFIX=	${PYTHON_PKGNAMEPREFIX}
 
@@ -45,16 +55,13 @@ USES=		python shebangfix
 USE_GITHUB=	yes
 GH_ACCOUNT=	uki-code
 GH_PROJECT=	cloud-init
-# The exact fork tag to fetch (cloud-init fork versioning: <upstream>+uki<N>,
-# decoupled from DISTVERSION above, which must stay ports-clean for
-# PKGVERSION comparison -- see the plan this was built from). Override for
-# local/CI testing against a candidate tag without editing this file:
-#   make GH_TAGNAME=24.4.1+uki2 ...
-# When you change GH_TAGNAME (or anything else that changes the package),
-# bump PORTREVISION: poudriere reuses an existing package, built or fetched
-# from the package repository, whenever its name and version are unchanged.
-GH_TAGNAME?=	24.4.1+uki1
+# The fork tag to fetch, derived from the version above. Override only for a
+# local test build of a candidate tag (never published):
+#   make GH_TAGNAME=24.4.1+uki2-wip.1 ...
+GH_TAGNAME?=	${UPSTREAM_VERSION}+uki${UKI_RELEASE}
 USE_PYTHON=	autoplist distutils
+# cloud-init's own Python package version is the upstream one (setup.py).
+PYDISTUTILS_PKGVERSION=	${UPSTREAM_VERSION}
 # --distro=pfsense pins cloud.cfg.tmpl's rendering to the pfsense variant
 # (distro/default_user/network.renderers/disable_root) at install time --
 # without it, the poudriere build jail (plain FreeBSD, not real pfSense)
