@@ -50,6 +50,9 @@ GH_PROJECT=	cloud-init
 # PKGVERSION comparison -- see the plan this was built from). Override for
 # local/CI testing against a candidate tag without editing this file:
 #   make GH_TAGNAME=24.4.1+uki2 ...
+# When you change GH_TAGNAME (or anything else that changes the package),
+# bump PORTREVISION: poudriere reuses an existing package, built or fetched
+# from the package repository, whenever its name and version are unchanged.
 GH_TAGNAME?=	24.4.1+uki1
 USE_PYTHON=	autoplist distutils
 # --distro=pfsense pins cloud.cfg.tmpl's rendering to the pfsense variant
